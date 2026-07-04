@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>📊 ULTIMATE Stock Simulator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <style>
+        /* ---------- RESET & THEME ---------- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+        }
+        body {
+            background: #0a0e14;
+            color: #eaecef;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .app {
+            max-width: 1440px;
+            width: 100%;
+        }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 12px 0 20px 0;
+            border-bottom: 1px solid #2a3038;
+            margin-bottom: 20px;
+        }
+        .header h1 {
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #f0b90b, #fcd535);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header h1 i {
+            -webkit-text-fill-color: #fcd535;
+        }
+        .header-right {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .status-badge {
+            background: #1e2630;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            color: #8e9aaf;
+        }
+        .status-badge .live {
+            color: #0ecb81;
+            font-weight: 700;
+        }
+        .btn-reset {
+            background: #f6465d;
+            border: none;
+            color: #fff;
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-reset:hover {
+            background: #d33f54;
+            transform: scale(0.97);
+        }
+
+        /* DASHBOARD CARDS */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: #141a21;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1px solid #2a3038;
+            transition: 0.3s;
+        }
+        .card .label {
+            font-size: 11px;
+            color: #8e9aaf;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .card .value {
+            font-size: 20px;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+        .value.green {
+            color: #0ecb81;
+        }
+        .value.red {
+            color: #f6465d;
+        }
+        .value.gold {
+            color: #fcd535;
+        }
+        .value.small {
+            font-size: 16px;
+        }
+        .card.highlight {
+            border-color: #fcd535;
+            box-shadow: 0 0 20px rgba(252, 213, 53, 0.3);
+            transition: 0.3s;
+        }
+
+        /* WATCHLIST */
+        .watchlist-section {
+            background: #141a21;
+            border-radius: 14px;
+            padding: 14px 20px;
+            border: 1px solid #2a3038;
+            margin-bottom: 20px;
+        }
+        .watchlist-section .top-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .watchlist-section h3 {
+            font-size: 13px;
+            color: #8e9aaf;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .watchlist-section h3 i {
+            color: #fcd535;
+            margin-right: 8px;
+        }
+        .watch-controls {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .watch-controls input {
+            background: #0a0e14;
+            border: 1px solid #2a3038;
+            border-radius: 6px;
+            padding: 5px 10px;
+            color: #eaecef;
+            font-size: 13px;
+            width: 110px;
+            outline: none;
+        }
+        .watch-controls input:focus {
+            border-color: #fcd535;
+        }
+        .watch-controls button {
+            background: #2a3038;
+            border: none;
+            color: #eaecef;
+            padding: 5px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            transition: 0.2s;
+        }
+        .watch-controls button:hover {
+            background: #fcd535;
+            color: #0a0e14;
+        }
+        .watch-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .watch-item {
+            background: #0a0e14;
+            border: 1px solid #2a3038;
+            border-radius: 8px;
+            padding: 6px 12px 6px 10px;
+            cursor: pointer;
+            transition: 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .watch-item:hover {
+            border-color: #fcd535;
+            background: #1a2128;
+        }
+        .watch-item .ticker {
+            font-weight: 700;
+            font-size: 13px;
+        }
+        .watch-item .price {
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .watch-item .change {
+            font-size: 12px;
+            font-weight: 600;
+            min-width: 55px;
+            text-align: right;
+        }
+        .watch-item .change.pos {
+            color: #0ecb81;
+        }
+        .watch-item .change.neg {
+            color: #f6465d;
+        }
+        .watch-item .remove-btn {
+            background: none;
+            border: none;
+            color: #5a6678;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 0 0 0 4px;
+        }
+        .watch-item .remove-btn:hover {
+            color: #f6465d;
+        }
+
+        /* MAIN GRID */
+        .grid-main {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        @media (max-width: 850px) {
+            .grid-main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: #141a21;
+            border-radius: 14px;
+            padding: 18px 20px;
+            border: 1px solid #2a3038;
+        }
+        .panel h2 {
+            font-size: 16px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #d1d8e0;
+        }
+        .panel h2 i {
+            color: #fcd535;
+        }
+
+        /* TRADE FORM */
+        .form-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+        .form-group {
+            flex: 1;
+            min-width: 80px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 11px;
+            color: #8e9aaf;
+            margin-bottom: 3px;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 8px 10px;
+            background: #0a0e14;
+            border: 1px solid #2a3038;
+            border-radius: 6px;
+            color: #eaecef;
+            font-size: 14px;
+            font-weight: 600;
+            outline: none;
+            transition: 0.2s;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #fcd535;
+        }
+        .form-group input[type="checkbox"] {
+            width: auto;
+            height: 16px;
+            accent-color: #fcd535;
+            margin-right: 4px;
+        }
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            font-size: 13px;
+            color: #b7bdc6;
+            cursor: pointer;
+            padding-top: 4px;
+            gap: 4px;
+        }
+        .price-display {
+            background: #0a0e14;
+            padding: 8px 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 22px;
+            font-weight: 700;
+            border: 1px solid #2a3038;
+            margin: 6px 0 12px 0;
+        }
+        .price-display .change {
+            font-size: 15px;
+            margin-left: 10px;
+        }
+        .price-display .change.pos {
+            color: #0ecb81;
+        }
+        .price-display .change.neg {
+            color: #f6465d;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .btn:active {
+            transform: scale(0.96);
+        }
+        .btn-buy {
+            background: #0ecb81;
+            color: #fff;
+        }
+        .btn-buy:hover {
+            background: #0ab370;
+        }
+        .btn-sell {
+            background: #f6465d;
+            color: #fff;
+        }
+        .btn-sell:hover {
+            background: #d33f54;
+        }
+        .btn-sm {
+            background: #2a3038;
+            border: none;
+            color: #eaecef;
+            padding: 3px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: 0.2s;
+        }
+        .btn-sm:hover {
+            background: #3a434e;
+        }
+        .msg {
+            margin-top: 10px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            display: none;
+            font-weight: 500;
+        }
+        .msg.success {
+            display: block;
+            background: #0ecb8122;
+            border: 1px solid #0ecb81;
+            color: #0ecb81;
+        }
+        .msg.error {
+            display: block;
+            background: #f6465d22;
+            border: 1px solid #f6465d;
+            color: #f6465d;
+        }
+
+        /* TABLES & LISTS */
+        .table-wrap {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th {
+            text-align: left;
+            padding: 8px 4px;
+            color: #8e9aaf;
+            font-weight: 500;
+            border-bottom: 1px solid #2a3038;
+        }
+        td {
+            padding: 8px 4px;
+            border-bottom: 1px solid #1e2630;
+            vertical-align: middle;
+        }
+        .pl-positive {
+            color: #0ecb81;
+        }
+        .pl-negative {
+            color: #f6465d;
+        }
+        .empty {
+            text-align: center;
+            color: #5a6678;
+            padding: 16px 0;
+        }
+        .badge {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        .badge.buy {
+            background: #0ecb8122;
+            color: #0ecb81;
+        }
+        .badge.sell {
+            background: #f6465d22;
+            color: #f6465d;
+        }
+        .badge.limit {
+            background: #fcd53522;
+            color: #fcd535;
+        }
+
+        /* CHARTS */
+        .chart-container {
+            height: 150px;
+            margin-top: 8px;
+            position: relative;
+        }
+        .chart-container.equity {
+            height: 180px;
+        }
+
+        /* TABS */
+        .tabs {
+            display: flex;
+            gap: 2px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #2a3038;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            background: none;
+            border: none;
+            color: #8e9aaf;
+            padding: 6px 14px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            border-bottom: 2px solid transparent;
+            transition: 0.2s;
+        }
+        .tab-btn.active {
+            color: #fcd535;
+            border-bottom-color: #fcd535;
+        }
+        .tab-btn:hover {
+            color: #eaecef;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ORDERS / HISTORY */
+        .orders-list,
+        .history-list {
+            max-height: 140px;
+            overflow-y: auto;
+            font-size: 12px;
+        }
+        .order-item,
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid #1a2128;
+            align-items: center;
+        }
+
+        /* NEWS TICKER */
+        .news-section {
+            background: #141a21;
+            border-radius: 14px;
+            padding: 14px 20px;
+            border: 1px solid #2a3038;
+            margin-top: 8px;
+        }
+        .news-section h3 {
+            font-size: 13px;
+            color: #8e9aaf;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        .news-section h3 i {
+            color: #fcd535;
+            margin-right: 8px;
+        }
+        .news-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+        .news-item {
+            font-size: 13px;
+            padding: 4px 0;
+            border-bottom: 1px solid #1a2128;
+            display: flex;
+            gap: 10px;
+        }
+        .news-item a {
+            color: #b7bdc6;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+        .news-item a:hover {
+            color: #fcd535;
+        }
+        .news-item .source {
+            color: #5a6678;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        /* STATS */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .stat-card {
+            background: #0a0e14;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #2a3038;
+            text-align: center;
+        }
+        .stat-card .stat-label {
+            font-size: 10px;
+            color: #8e9aaf;
+            text-transform: uppercase;
+        }
+        .stat-card .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        /* ============================================================ */
+        /*              FLOATING LEARN BUTTON & MODAL                    */
+        /* ============================================================ */
+        .learn-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: linear-gradient(135deg, #fcd535, #f0b90b);
+            color: #0a0e14;
+            border: none;
+            border-radius: 60px;
+            padding: 16px 28px;
+            font-size: 18px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 30px rgba(252, 213, 53, 0.4);
+            z-index: 999;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .learn-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 40px rgba(252, 213, 53, 0.6);
+        }
+        .learn-btn i {
+            font-size: 22px;
+        }
+
+        /* Modal overlay */
+        .learn-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(6px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .learn-modal.active {
+            display: flex;
+        }
+        .learn-modal-content {
+            background: #141a21;
+            border: 1px solid #2a3038;
+            border-radius: 20px;
+            max-width: 800px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 30px 35px;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+        }
+        .learn-modal-content::-webkit-scrollbar {
+            width: 6px;
+        }
+        .learn-modal-content::-webkit-scrollbar-track {
+            background: #0a0e14;
+            border-radius: 10px;
+        }
+        .learn-modal-content::-webkit-scrollbar-thumb {
+            background: #fcd535;
+            border-radius: 10px;
+        }
+
+        .learn-close {
+            position: sticky;
+            top: 0;
+            float: right;
+            background: none;
+            border: none;
+            color: #8e9aaf;
+            font-size: 28px;
+            cursor: pointer;
+            transition: 0.2s;
+            z-index: 10;
+        }
+        .learn-close:hover {
+            color: #f6465d;
+            transform: rotate(90deg);
+        }
+
+        .learn-modal h2 {
+            font-size: 28px;
+            margin-bottom: 6px;
+            color: #fcd535;
+        }
+        .learn-modal .sub {
+            color: #8e9aaf;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .learn-tabs {
+            display: flex;
+            gap: 4px;
+            border-bottom: 1px solid #2a3038;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .learn-tab {
+            background: none;
+            border: none;
+            color: #8e9aaf;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            border-bottom: 2px solid transparent;
+            transition: 0.2s;
+        }
+        .learn-tab.active {
+            color: #fcd535;
+            border-bottom-color: #fcd535;
+        }
+        .learn-tab:hover {
+            color: #eaecef;
+        }
+        .learn-panel {
+            display: none;
+        }
+        .learn-panel.active {
+            display: block;
+        }
+
+        .learn-panel h3 {
+            font-size: 18px;
+            color: #fcd535;
+            margin-bottom: 10px;
+        }
+        .learn-panel p {
+            color: #b7bdc6;
+            line-height: 1.7;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+        .learn-panel ul {
+            list-style: none;
+            padding: 0;
+        }
+        .learn-panel ul li {
+            background: #0a0e14;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid #2a3038;
+            margin-bottom: 8px;
+            color: #d1d8e0;
+            font-size: 14px;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+        .learn-panel ul li:hover {
+            border-color: #fcd535;
+        }
+        .learn-panel ul li strong {
+            color: #fcd535;
+        }
+        .learn-panel ul li .term-desc {
+            color: #8e9aaf;
+            font-size: 13px;
+            display: block;
+            margin-top: 4px;
+        }
+        .learn-panel ul li .highlight-badge {
+            font-size: 10px;
+            background: #fcd53522;
+            color: #fcd535;
+            padding: 2px 10px;
+            border-radius: 12px;
+            margin-left: 8px;
+            cursor: pointer;
+        }
+        .learn-panel ul li .highlight-badge:hover {
+            background: #fcd535;
+            color: #0a0e14;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #2a3038;
+            border-top: 2px solid #fcd535;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .watch-item {
+                padding: 4px 8px;
+                font-size: 11px;
+            }
+            .dashboard .value {
+                font-size: 18px;
+            }
+            .card {
+                padding: 10px 12px;
+            }
+            .learn-btn {
+                padding: 12px 18px;
+                font-size: 14px;
+                bottom: 16px;
+                right: 16px;
+            }
+            .learn-btn i {
+                font-size: 18px;
+            }
+            .learn-modal-content {
+                padding: 20px;
+                max-height: 90vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app" id="app">
+        <!-- HEADER -->
+        <header class="header">
+            <h1><i class="fas fa-bolt"></i> ULTIMATE Sim</h1>
+            <div class="header-right">
+                <span class="status-badge"><i class="fas fa-circle" style="color:#0ecb81;font-size:10px;"></i> <span class="live">LIVE</span></span>
+                <button class="btn-reset" id="resetBtn"><i class="fas fa-undo-alt"></i> Reset</button>
+            </div>
+        </header>
+
+        <!-- DASHBOARD -->
+        <div class="dashboard" id="mainDashboard">
+            <div class="card" id="cardCash"><div class="label">💵 Cash</div><div class="value gold" id="cashDisplay">$100,000</div></div>
+            <div class="card" id="cardHoldings"><div class="label">📊 Holdings</div><div class="value" id="holdingsValue">$0</div></div>
+            <div class="card" id="cardNetWorth"><div class="label">🏦 Net Worth</div><div class="value green" id="netWorth">$100,000</div></div>
+            <div class="card" id="cardOrders"><div class="label">⏳ Open Orders</div><div class="value gold" id="openOrdersCount" style="font-size:18px;">0</div></div>
+            <div class="card" id="cardWinRate"><div class="label">🏆 Win Rate</div><div class="value green" id="winRateDisplay">0%</div></div>
+            <div class="card" id="cardPL"><div class="label">💰 Realized P&L</div><div class="value" id="realizedPL">$0</div></div>
+        </div>
+
+        <!-- WATCHLIST -->
+        <div class="watchlist-section">
+            <div class="top-row">
+                <h3><i class="fas fa-eye"></i> Market Watch</h3>
+                <div class="watch-controls">
+                    <input type="text" id="watchlistAddInput" placeholder="Add ticker..." />
+                    <button id="watchlistAddBtn"><i class="fas fa-plus"></i> Add</button>
+                </div>
+            </div>
+            <div class="watch-grid" id="watchGrid"><div class="watch-item"><span class="watch-loading">Loading...</span></div></div>
+        </div>
+
+        <!-- MAIN GRID -->
+        <div class="grid-main">
+            <!-- LEFT: TRADE + CHART -->
+            <div class="panel">
+                <h2><i class="fas fa-arrow-right-arrow-left"></i> Trade</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Ticker</label>
+                        <input type="text" id="tickerInput" value="AAPL" />
+                    </div>
+                    <div class="form-group" style="flex:0 0 100px;">
+                        <label>Mode</label>
+                        <select id="orderModeSelect">
+                            <option value="shares">Shares</option>
+                            <option value="dollar">Dollar $</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label id="quantityLabel">Quantity (Shares)</label>
+                        <input type="number" id="sharesInput" value="1" min="0.01" step="1" />
+                    </div>
+                </div>
+
+                <!-- Limit / SL / TP -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="limitOrderToggle" /> Limit
+                        </label>
+                        <input type="number" id="limitPriceInput" step="0.01" placeholder="Price" style="display:none;margin-top:4px;" />
+                    </div>
+                    <div class="form-group">
+                        <label>Stop Loss ($)</label>
+                        <input type="number" id="slInput" step="0.01" placeholder="e.g. 170" />
+                    </div>
+                    <div class="form-group">
+                        <label>Take Profit ($)</label>
+                        <input type="number" id="tpInput" step="0.01" placeholder="e.g. 190" />
+                    </div>
+                </div>
+
+                <div class="price-display">
+                    <span id="priceNumber">—</span>
+                    <span class="change" id="priceChange"></span>
+                    <span id="loadingSpinner" style="display:none;" class="spinner"></span>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-buy" id="buyBtn"><i class="fas fa-cart-plus"></i> BUY</button>
+                    <button class="btn btn-sell" id="sellBtn"><i class="fas fa-trash-alt"></i> SELL</button>
+                </div>
+                <div id="message" class="msg"></div>
+
+                <!-- Set SL/TP on existing -->
+                <div style="margin-top:12px; border-top:1px solid #1e2630; padding-top:10px;">
+                    <span style="font-size:12px;color:#8e9aaf;"><i class="fas fa-pen"></i> Set SL/TP on existing:</span>
+                    <div class="form-row" style="margin-top:4px;">
+                        <div class="form-group"><input type="text" id="slTpTicker" placeholder="Ticker" style="font-size:13px;" /></div>
+                        <div class="form-group"><input type="number" id="slSetInput" placeholder="SL $" style="font-size:13px;" /></div>
+                        <div class="form-group"><input type="number" id="tpSetInput" placeholder="TP $" style="font-size:13px;" /></div>
+                        <button class="btn-sm" id="setSLTPBtn" style="padding:6px 12px;">Apply</button>
+                    </div>
+                </div>
+
+                <div style="margin-top:12px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-size:12px;color:#8e9aaf;"><i class="fas fa-chart-line"></i> 1D Trend</span>
+                        <span style="font-size:11px;color:#5a6678;" id="chartTickerLabel">AAPL</span>
+                    </div>
+                    <div class="chart-container"><canvas id="priceChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- RIGHT: HOLDINGS + ORDERS + STATS -->
+            <div class="panel">
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="holdingsTab">📦 Holdings</button>
+                    <button class="tab-btn" data-tab="ordersTab">⏳ Orders</button>
+                    <button class="tab-btn" data-tab="statsTab">📊 Stats</button>
+                </div>
+
+                <div class="tab-content active" id="holdingsTab">
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Asset</th><th>Qty</th><th>Avg Cost</th><th>Current</th><th>P&L</th><th>SL/TP</th></tr></thead>
+                            <tbody id="holdingsBody"><tr><td colspan="6" class="empty">No positions</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="ordersTab">
+                    <div class="orders-list" id="ordersList"><div class="empty">No pending orders</div></div>
+                </div>
+
+                <div class="tab-content" id="statsTab">
+                    <div class="stats-grid" id="statsGrid">
+                        <div class="stat-card"><div class="stat-label">Total Trades</div><div class="stat-value" id="statTotalTrades">0</div></div>
+                        <div class="stat-card"><div class="stat-label">Wins</div><div class="stat-value green" id="statWins">0</div></div>
+                        <div class="stat-card"><div class="stat-label">Losses</div><div class="stat-value red" id="statLosses">0</div></div>
+                        <div class="stat-card"><div class="stat-label">Win Rate</div><div class="stat-value gold" id="statWinRate">0%</div></div>
+                        <div class="stat-card"><div class="stat-label">Total P&L</div><div class="stat-value" id="statTotalPL">$0</div></div>
+                        <div class="stat-card"><div class="stat-label">Avg Win</div><div class="stat-value green" id="statAvgWin">$0</div></div>
+                        <div class="stat-card"><div class="stat-label">Avg Loss</div><div class="stat-value red" id="statAvgLoss">$0</div></div>
+                    </div>
+                </div>
+
+                <div style="margin-top:12px; border-top:1px solid #1e2630; padding-top:10px;">
+                    <h2 style="font-size:14px; margin-bottom:4px;"><i class="fas fa-clock-rotate-left"></i> Recent Trades</h2>
+                    <div class="history-list" id="historyList"><div class="empty">No trades</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- EQUITY CURVE -->
+        <div class="panel" style="margin-bottom:8px;">
+            <h2><i class="fas fa-chart-simple"></i> Equity Curve</h2>
+            <div class="chart-container equity"><canvas id="equityChart"></canvas></div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:#5a6678;margin-top:4px;">
+                <span>Start: $100,000</span>
+                <span id="equityEndLabel">Current: $100,000</span>
+            </div>
+        </div>
+
+        <!-- NEWS -->
+        <div class="news-section">
+            <h3><i class="fas fa-newspaper"></i> Live News <span id="newsTickerLabel" style="font-weight:400;text-transform:none;color:#5a6678;font-size:11px;">AAPL</span></h3>
+            <div class="news-list" id="newsList"><div class="empty">Loading news...</div></div>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!--              FLOATING LEARN BUTTON & MODAL                     -->
+    <!-- ============================================================== -->
+    <button class="learn-btn" id="learnBtn"><i class="fas fa-graduation-cap"></i> 📚 Learn the Market</button>
+
+    <div class="learn-modal" id="learnModal">
+        <div class="learn-modal-content">
+            <button class="learn-close" id="learnClose">&times;</button>
+            <h2><i class="fas fa-graduation-cap" style="color:#fcd535;"></i> Stock Market 101</h2>
+            <div class="sub">Everything you need to know — from basics to advanced strategies.</div>
+
+            <div class="learn-tabs">
+                <button class="learn-tab active" data-learn="basics">📖 Basics</button>
+                <button class="learn-tab" data-learn="orders">📊 Order Types</button>
+                <button class="learn-tab" data-learn="glossary">📚 Glossary</button>
+                <button class="learn-tab" data-learn="strategies">🧠 Strategies</button>
+            </div>
+
+            <!-- BASICS -->
+            <div class="learn-panel active" id="learnBasics">
+                <h3>What is a Stock?</h3>
+                <p>A <strong>stock</strong> represents ownership in a company. When you buy a share, you own a tiny piece of that company. If the company does well, the stock price usually goes up — and you can sell it for a profit.</p>
+                <h3>How does the market work?</h3>
+                <p>Stocks are traded on exchanges like the <strong>NYSE</strong> or <strong>NASDAQ</strong>. Prices go up when more people want to buy (demand) and down when more people want to sell (supply).</p>
+                <p><strong>Bull Market</strong> = prices are rising. <strong>Bear Market</strong> = prices are falling.</p>
+                <h3>What affects stock prices?</h3>
+                <ul>
+                    <li>📈 <strong>Company earnings</strong> — profit reports</li>
+                    <li>📰 <strong>News</strong> — product launches, scandals, CEO changes</li>
+                    <li>🏦 <strong>Interest rates</strong> — set by central banks</li>
+                    <li>🌍 <strong>Global events</strong> — wars, pandemics, elections</li>
+                </ul>
+            </div>
+
+            <!-- ORDER TYPES -->
+            <div class="learn-panel" id="learnOrders">
+                <h3>Order Types Explained</h3>
+                <ul>
+                    <li><strong>Market Order</strong> <span class="term-desc">Buy or sell immediately at the current market price. Fast, but price can slip.</span></li>
+                    <li><strong>Limit Order</strong> <span class="term-desc">Set a specific price. It only executes if the market hits your price. Control your entry/exit.</span></li>
+                    <li><strong>Stop-Loss (SL)</strong> <span class="term-desc">Set a price to automatically sell if the stock drops. Protects your downside.</span></li>
+                    <li><strong>Take-Profit (TP)</strong> <span class="term-desc">Set a price to automatically sell when the stock hits your target. Locks in gains.</span></li>
+                    <li><strong>Trailing Stop</strong> <span class="term-desc">A stop-loss that moves up as the stock rises. Locks in profits while giving room to grow.</span></li>
+                </ul>
+                <p style="margin-top:10px;color:#8e9aaf;font-size:13px;">💡 In this simulator, you can set Limit, SL, and TP directly in the Trade panel.</p>
+            </div>
+
+            <!-- GLOSSARY -->
+            <div class="learn-panel" id="learnGlossary">
+                <h3>Key Terms You Need to Know</h3>
+                <ul id="glossaryList">
+                    <li onclick="highlightUI('cardPL')"><strong>P&L (Profit & Loss)</strong> <span class="term-desc">The total money you've made or lost from your trades. <span class="highlight-badge">🔦 Highlight</span></span></li>
+                    <li onclick="highlightUI('cardNetWorth')"><strong>Net Worth</strong> <span class="term-desc">Cash + value of your holdings. Your total wealth in the simulator. <span class="highlight-badge">🔦 Highlight</span></span></li>
+                    <li onclick="highlightUI('cardHoldings')"><strong>Holdings</strong> <span class="term-desc">The stocks you currently own. <span class="highlight-badge">🔦 Highlight</span></span></li>
+                    <li><strong>Market Cap</strong> <span class="term-desc">Total value of a company = share price × total shares. "Large-cap" = big company.</span></li>
+                    <li><strong>Dividend</strong> <span class="term-desc">A cash payment some companies give to shareholders from their profits.</span></li>
+                    <li><strong>Volatility</strong> <span class="term-desc">How much a stock's price swings up and down. High volatility = more risk.</span></li>
+                    <li><strong>Liquidity</strong> <span class="term-desc">How easily you can buy or sell a stock without moving the price.</span></li>
+                    <li><strong>Spread</strong> <span class="term-desc">The difference between the highest price a buyer will pay and the lowest a seller will accept.</span></li>
+                    <li><strong>Bull Market</strong> <span class="term-desc">A market where prices are rising over a long period.</span></li>
+                    <li><strong>Bear Market</strong> <span class="term-desc">A market where prices are falling over a long period.</span></li>
+                    <li><strong>IPO (Initial Public Offering)</strong> <span class="term-desc">When a company first sells its stock to the public.</span></li>
+                    <li><strong>Blue Chip Stock</strong> <span class="term-desc">A well-established, financially sound company with a long track record (e.g., Apple, Microsoft).</span></li>
+                    <li><strong>Short Selling</strong> <span class="term-desc">Betting that a stock will go down. You borrow shares, sell them, and buy them back cheaper later.</span></li>
+                    <li><strong>Margin</strong> <span class="term-desc">Borrowing money from your broker to trade. Amplifies gains AND losses.</span></li>
+                    <li><strong>DCA (Dollar-Cost Averaging)</strong> <span class="term-desc">Investing a fixed amount regularly, regardless of price. Reduces risk.</span></li>
+                </ul>
+            </div>
+
+            <!-- STRATEGIES -->
+            <div class="learn-panel" id="learnStrategies">
+                <h3>Trading Strategies</h3>
+                <ul>
+                    <li><strong>📆 Day Trading</strong> <span class="term-desc">Buy and sell within the same day. No overnight risk. Requires focus and quick decisions.</span></li>
+                    <li><strong>📈 Swing Trading</strong> <span class="term-desc">Hold for a few days to weeks. Capture short-to-medium term trends.</span></li>
+                    <li><strong>📊 Value Investing</strong> <span class="term-desc">Buy stocks that are undervalued (trading below their true worth). Hold for years. Inspired by Warren Buffett.</span></li>
+                    <li><strong>💎 Growth Investing</strong> <span class="term-desc">Invest in companies that are growing fast, even if they aren't profitable yet. Higher risk, higher reward.</span></li>
+                    <li><strong>🔄 Dollar-Cost Averaging (DCA)</strong> <span class="term-desc">Invest the same amount every week/month. Smooths out volatility.</span></li>
+                    <li><strong>🎯 Scalping</strong> <span class="term-desc">Make many small profits from tiny price movements. Very fast-paced.</span></li>
+                </ul>
+                <p style="margin-top:12px;color:#8e9aaf;font-size:13px;">💡 In this simulator, you can practice ANY of these strategies with virtual money — no risk!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!--                    JAVASCRIPT                                  -->
+    <!-- ============================================================== -->
+    <script>
+        // ================================================================
+        //  STATE
+        // ================================================================
+        const STORAGE_KEY = 'ultimateSimStateV3';
+        const WATCHLIST_KEY = 'ultimateWatchlist';
+        const DEFAULT_WATCHLIST = ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA', 'NVDA', 'META', 'NFLX', 'AMD', 'SPY'];
+
+        function defaultState() {
+            return {
+                cash: 100000,
+                holdings: {},
+                transactions: [],
+                costBasis: {},
+                openOrders: [],
+                equityHistory: []
+            };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const p = JSON.parse(raw);
+                    if (p.holdings && !p.holdings.AAPL?.shares) {
+                        const newH = {};
+                        for (const [k, v] of Object.entries(p.holdings)) {
+                            if (typeof v === 'number') newH[k] = { shares: v, sl: null, tp: null };
+                            else newH[k] = { shares: v.shares || 0, sl: v.sl || null, tp: v.tp || null };
+                        }
+                        p.holdings = newH;
+                    }
+                    return { ...defaultState(), ...p };
+                }
+            } catch (e) {}
+            return defaultState();
+        }
+
+        let state = loadState();
+        let chartInstance = null;
+        let equityChartInstance = null;
+        const priceCache = {};
+        let watchlist = [];
+        try {
+            const w = localStorage.getItem(WATCHLIST_KEY);
+            if (w) { const parsed = JSON.parse(w); if (Array.isArray(parsed) && parsed.length) watchlist = parsed; }
+        } catch (e) {}
+        if (!watchlist || watchlist.length === 0) watchlist = [...DEFAULT_WATCHLIST];
+        let orderIdCounter = Date.now();
+
+        function saveWatchlist() { localStorage.setItem(WATCHLIST_KEY, JSON.stringify(watchlist)); }
+
+        function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+        // ================================================================
+        //  API: Yahoo Finance
+        // ================================================================
+        async function fetchYahooData(ticker) {
+            ticker = ticker.toUpperCase().trim();
+            if (!ticker) return null;
+            const url = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=5m&range=1d`;
+            try {
+                const res = await fetch(url);
+                if (!res.ok) return null;
+                const data = await res.json();
+                const chart = data?.chart?.result?.[0];
+                if (!chart) return null;
+                const quotes = chart.indicators?.quote?.[0];
+                const timestamps = chart.timestamp;
+                if (!quotes || !timestamps || quotes.close.length === 0) return null;
+                const closes = quotes.close.filter(c => c !== null);
+                if (closes.length === 0) return null;
+                const current = closes[closes.length - 1];
+                const previous = closes.length > 1 ? closes[closes.length - 2] : current;
+                const chartData = [];
+                for (let i = 0; i < timestamps.length; i++) {
+                    if (quotes.close[i] !== null) {
+                        chartData.push({ time: timestamps[i] * 1000, close: quotes.close[i] });
+                    }
+                }
+                return {
+                    price: parseFloat(current.toFixed(2)),
+                    change: parseFloat(((current - previous) / previous * 100).toFixed(2)),
+                    chartData: chartData,
+                    name: chart.meta?.symbol || ticker
+                };
+            } catch (e) { return null; }
+        }
+
+        // Mock fallback
+        const mockBases = { 'AAPL': 175, 'MSFT': 380, 'GOOGL': 140, 'AMZN': 185, 'TSLA': 240, 'NVDA': 850, 'META': 490,
+            'NFLX': 620, 'AMD': 160, 'SPY': 510 };
+        const mockVol = {};
+
+        function generateMockData(ticker) {
+            const base = mockBases[ticker] || 100 + Math.random() * 200;
+            if (!mockVol[ticker]) mockVol[ticker] = base * (0.92 + Math.random() * 0.16);
+            let current = mockVol[ticker];
+            const change = (Math.random() - 0.47) * 0.025 * current;
+            let newVal = current + change;
+            if (newVal < base * 0.5) newVal = base * 0.5;
+            if (newVal > base * 2.0) newVal = base * 2.0;
+            mockVol[ticker] = newVal;
+            const chartData = [];
+            const startPrice = newVal * (0.98 + Math.random() * 0.04);
+            let running = startPrice;
+            const now = Date.now();
+            for (let i = 0; i < 40; i++) {
+                running += (Math.random() - 0.48) * 0.008 * startPrice;
+                running = Math.max(running, startPrice * 0.92);
+                running = Math.min(running, startPrice * 1.08);
+                chartData.push({ time: now - (40 - i) * 120000, close: parseFloat(running.toFixed(2)) });
+            }
+            const lastPrice = chartData[chartData.length - 1].close;
+            const firstPrice = chartData[0].close;
+            const changePercent = ((lastPrice - firstPrice) / firstPrice * 100);
+            return {
+                price: parseFloat(lastPrice.toFixed(2)),
+                change: parseFloat(changePercent.toFixed(2)),
+                chartData: chartData,
+                name: ticker
+            };
+        }
+
+        async function fetchPriceWithChart(ticker) {
+            const el = document.getElementById('loadingSpinner');
+            if (el) el.style.display = 'inline-block';
+            let result = await fetchYahooData(ticker);
+            if (!result) result = generateMockData(ticker);
+            if (el) el.style.display = 'none';
+            if (result) priceCache[ticker] = { price: result.price, change: result.change };
+            return result;
+        }
+
+        async function getCurrentPrice(ticker) {
+            if (priceCache[ticker]) return priceCache[ticker].price;
+            const data = await fetchPriceWithChart(ticker);
+            return data ? data.price : null;
+        }
+
+        // ================================================================
+        //  EQUITY & STATS
+        // ================================================================
+        function getHoldingsValue() {
+            let total = 0;
+            for (const [ticker, obj] of Object.entries(state.holdings)) {
+                const p = priceCache[ticker]?.price || 0;
+                total += p * (obj.shares || 0);
+            }
+            return total;
+        }
+
+        function getNetWorth() { return state.cash + getHoldingsValue(); }
+
+        function recordEquity() {
+            const nw = getNetWorth();
+            state.equityHistory.push({ time: Date.now(), netWorth: nw });
+            if (state.equityHistory.length > 500) state.equityHistory = state.equityHistory.slice(-500);
+            saveState();
+        }
+
+        function calculateStats() {
+            let tempCostBasis = {};
+            let realizedPLTotal = 0,
+                winCount = 0,
+                lossCount = 0,
+                winSum = 0,
+                lossSum = 0;
+            for (const t of state.transactions) {
+                if (t.action.includes('BUY')) {
+                    if (!tempCostBasis[t.ticker]) tempCostBasis[t.ticker] = { shares: 0, cost: 0 };
+                    tempCostBasis[t.ticker].shares += t.shares;
+                    tempCostBasis[t.ticker].cost += t.total;
+                } else if (t.action.includes('SELL')) {
+                    const cb = tempCostBasis[t.ticker];
+                    if (cb && cb.shares > 0) {
+                        const avgCost = cb.cost / cb.shares;
+                        const pl = t.total - (avgCost * t.shares);
+                        realizedPLTotal += pl;
+                        if (pl > 0) { winCount++;
+                            winSum += pl; } else if (pl < 0) { lossCount++;
+                            lossSum += Math.abs(pl); }
+                        cb.shares -= t.shares;
+                        cb.cost -= avgCost * t.shares;
+                        if (cb.shares <= 0) delete tempCostBasis[t.ticker];
+                    }
+                }
+            }
+            const totalTrades = winCount + lossCount;
+            const winRate = totalTrades > 0 ? (winCount / totalTrades * 100) : 0;
+            return {
+                totalTrades,
+                wins: winCount,
+                losses: lossCount,
+                winRate,
+                totalPL: realizedPLTotal,
+                avgWin: winCount > 0 ? winSum / winCount : 0,
+                avgLoss: lossCount > 0 ? lossSum / lossCount : 0
+            };
+        }
+
+        // ================================================================
+        //  ORDER EXECUTION (market, limit, fractional)
+        // ================================================================
+        async function placeOrder(action) {
+            const ticker = document.getElementById('tickerInput').value.toUpperCase().trim();
+            const mode = document.getElementById('orderModeSelect').value;
+            let sharesInput = parseFloat(document.getElementById('sharesInput').value);
+            const isLimit = document.getElementById('limitOrderToggle').checked;
+            const limitPriceInput = document.getElementById('limitPriceInput');
+            let limitPrice = parseFloat(limitPriceInput.value);
+            const slPrice = parseFloat(document.getElementById('slInput').value);
+            const tpPrice = parseFloat(document.getElementById('tpInput').value);
+
+            if (!ticker) { showMsg('Enter a ticker.', 'error'); return; }
+            if (isNaN(sharesInput) || sharesInput <= 0) { showMsg('Enter valid amount.', 'error'); return; }
+
+            const data = await fetchPriceWithChart(ticker);
+            if (!data) { showMsg('Price fetch failed.', 'error'); return; }
+            const currentMarketPrice = data.price;
+
+            let quantity = sharesInput;
+            if (mode === 'dollar') quantity = sharesInput / currentMarketPrice;
+
+            if (isLimit) {
+                if (isNaN(limitPrice) || limitPrice <= 0) { showMsg('Enter valid limit price.', 'error'); return; }
+                createOrder(ticker, action, quantity, limitPrice);
+                showMsg(`📌 ${action} limit order for ${quantity.toFixed(4)} ${ticker} @ $${limitPrice.toFixed(2)}`,
+                'success');
+                renderAll();
+                return;
+            }
+
+            const price = currentMarketPrice;
+            const cost = price * quantity;
+
+            if (action === 'BUY') {
+                if (cost > state.cash) { showMsg(`Need $${cost.toFixed(2)}, have $${state.cash.toFixed(2)}.`, 'error'); return; }
+                state.cash -= cost;
+                if (!state.holdings[ticker]) state.holdings[ticker] = { shares: 0, sl: null, tp: null };
+                state.holdings[ticker].shares += quantity;
+                if (slPrice && !isNaN(slPrice) && slPrice > 0) state.holdings[ticker].sl = slPrice;
+                if (tpPrice && !isNaN(tpPrice) && tpPrice > 0) state.holdings[ticker].tp = tpPrice;
+                const oldCost = state.costBasis[ticker] || 0;
+                state.costBasis[ticker] = oldCost + cost;
+                state.transactions.push({ time: new Date().toLocaleString(), action: 'BUY', ticker, shares: quantity,
+                    price, total: cost });
+                showMsg(`✅ Bought ${quantity.toFixed(4)} ${ticker} @ $${price.toFixed(2)}`, 'success');
+            } else {
+                const holding = state.holdings[ticker];
+                if (!holding || holding.shares < quantity) { showMsg(`You have ${holding?.shares || 0} shares.`, 'error'); return; }
+                state.cash += cost;
+                holding.shares -= quantity;
+                if (holding.shares <= 0.0001) delete state.holdings[ticker];
+                const oldSharesTotal = (holding?.shares || 0) + quantity;
+                const oldCostTotal = state.costBasis[ticker] || 0;
+                const avgCost = oldSharesTotal > 0 ? oldCostTotal / oldSharesTotal : 0;
+                state.costBasis[ticker] = Math.max(0, oldCostTotal - (avgCost * quantity));
+                if (state.costBasis[ticker] < 0.01) delete state.costBasis[ticker];
+                state.transactions.push({ time: new Date().toLocaleString(), action: 'SELL', ticker, shares: quantity,
+                    price, total: cost });
+                showMsg(`✅ Sold ${quantity.toFixed(4)} ${ticker} @ $${price.toFixed(2)}`, 'success');
+            }
+            recordEquity();
+            saveState();
+            renderAll();
+            updateChart(ticker);
+            refreshWatchlist();
+            updateStats();
+        }
+
+        // ================================================================
+        //  LIMIT ORDERS
+        // ================================================================
+        function createOrder(ticker, side, quantity, limitPrice) {
+            state.openOrders.push({ id: ++orderIdCounter, ticker, side, quantity, limitPrice,
+                createdAt: new Date().toLocaleString(), status: 'open' });
+            saveState();
+            renderAll();
+        }
+
+        function cancelOrder(id) {
+            state.openOrders = state.openOrders.filter(o => o.id !== id);
+            saveState();
+            renderAll();
+            showMsg('Order cancelled.', 'success');
+        }
+
+        async function checkLimitOrders() {
+            if (state.openOrders.length === 0) return;
+            const toExec = [],
+                toKeep = [];
+            for (const order of state.openOrders) {
+                const price = await getCurrentPrice(order.ticker);
+                if (price === null) { toKeep.push(order); continue; }
+                if ((order.side === 'BUY' && price <= order.limitPrice) ||
+                    (order.side === 'SELL' && price >= order.limitPrice)) toExec.push(order);
+                else toKeep.push(order);
+            }
+            for (const order of toExec) await executeLimitOrder(order);
+            state.openOrders = toKeep;
+            saveState();
+            renderAll();
+        }
+
+        async function executeLimitOrder(order) {
+            const ticker = order.ticker,
+                shares = order.quantity,
+                price = order.limitPrice,
+                cost = price * shares;
+            if (order.side === 'BUY') {
+                if (cost > state.cash) { showMsg(`Limit BUY failed: not enough cash.`, 'error'); return; }
+                state.cash -= cost;
+                if (!state.holdings[ticker]) state.holdings[ticker] = { shares: 0, sl: null, tp: null };
+                state.holdings[ticker].shares += shares;
+                state.costBasis[ticker] = (state.costBasis[ticker] || 0) + cost;
+                state.transactions.push({ time: new Date().toLocaleString(), action: 'LIMIT BUY', ticker, shares, price,
+                    total: cost });
+                showMsg(`✅ Limit BUY executed: ${shares.toFixed(4)} ${ticker} @ $${price.toFixed(2)}`, 'success');
+            } else {
+                const holding = state.holdings[ticker];
+                if (!holding || holding.shares < shares) { showMsg(`Limit SELL failed: not enough shares.`, 'error'); return; }
+                state.cash += cost;
+                holding.shares -= shares;
+                if (holding.shares <= 0.0001) delete state.holdings[ticker];
+                const oldSharesTotal = (holding?.shares || 0) + shares;
+                const oldCostTotal = state.costBasis[ticker] || 0;
+                const avgCost = oldSharesTotal > 0 ? oldCostTotal / oldSharesTotal : 0;
+                state.costBasis[ticker] = Math.max(0, oldCostTotal - (avgCost * shares));
+                if (state.costBasis[ticker] < 0.01) delete state.costBasis[ticker];
+                state.transactions.push({ time: new Date().toLocaleString(), action: 'LIMIT SELL', ticker, shares, price,
+                    total: cost });
+                showMsg(`✅ Limit SELL executed: ${shares.toFixed(4)} ${ticker} @ $${price.toFixed(2)}`, 'success');
+            }
+            recordEquity();
+            saveState();
+            renderAll();
+            updateChart(ticker);
+            refreshWatchlist();
+            updateStats();
+        }
+
+        // ================================================================
+        //  SL/TP ENGINE
+        // ================================================================
+        async function checkSLTP() {
+            for (const [ticker, holding] of Object.entries(state.holdings)) {
+                if (!holding.sl && !holding.tp) continue;
+                const price = await getCurrentPrice(ticker);
+                if (price === null) continue;
+                let shouldSell = false,
+                    reason = '';
+                if (holding.sl && price <= holding.sl) { shouldSell = true;
+                    reason = 'Stop-Loss'; }
+                if (holding.tp && price >= holding.tp) { shouldSell = true;
+                    reason = 'Take-Profit'; }
+                if (shouldSell) {
+                    const shares = holding.shares,
+                        cost = price * shares;
+                    state.cash += cost;
+                    delete state.holdings[ticker];
+                    const oldCostTotal = state.costBasis[ticker] || 0;
+                    const avgCost = oldCostTotal / (shares + (holding.shares || 0));
+                    state.costBasis[ticker] = Math.max(0, oldCostTotal - (avgCost * shares));
+                    if (state.costBasis[ticker] < 0.01) delete state.costBasis[ticker];
+                    state.transactions.push({ time: new Date().toLocaleString(), action: `${reason} SELL`, ticker,
+                        shares, price, total: cost });
+                    showMsg(`🔴 ${reason} triggered! Sold ${shares.toFixed(4)} ${ticker} @ $${price.toFixed(2)}`,
+                        'success');
+                    recordEquity();
+                    saveState();
+                    renderAll();
+                    refreshWatchlist();
+                    updateStats();
+                }
+            }
+        }
+
+        function setSLTPOnHolding() {
+            const ticker = document.getElementById('slTpTicker').value.toUpperCase().trim();
+            const sl = parseFloat(document.getElementById('slSetInput').value);
+            const tp = parseFloat(document.getElementById('tpSetInput').value);
+            if (!ticker) { showMsg('Enter a ticker.', 'error'); return; }
+            if (!state.holdings[ticker]) { showMsg(`You don't hold ${ticker}.`, 'error'); return; }
+            if (!isNaN(sl) && sl > 0) state.holdings[ticker].sl = sl;
+            if (!isNaN(tp) && tp > 0) state.holdings[ticker].tp = tp;
+            saveState();
+            renderAll();
+            showMsg(`✅ SL/TP set for ${ticker}.`, 'success');
+        }
+
+        // ================================================================
+        //  WATCHLIST
+        // ================================================================
+        function addToWatchlist() {
+            const input = document.getElementById('watchlistAddInput');
+            const ticker = input.value.toUpperCase().trim();
+            if (!ticker) return;
+            if (watchlist.includes(ticker)) { showMsg(`${ticker} already in watchlist.`, 'error'); return; }
+            watchlist.push(ticker);
+            saveWatchlist();
+            input.value = '';
+            refreshWatchlist();
+            showMsg(`✅ Added ${ticker}.`, 'success');
+        }
+
+        function removeFromWatchlist(ticker) {
+            watchlist = watchlist.filter(t => t !== ticker);
+            saveWatchlist();
+            refreshWatchlist();
+        }
+
+        // ================================================================
+        //  RENDER FUNCTIONS
+        // ================================================================
+        function renderAll() {
+            renderDashboard();
+            renderHoldings();
+            renderHistory();
+            renderOrders();
+            renderEquityChart();
+            updateStats();
+        }
+
+        function renderDashboard() {
+            document.getElementById('cashDisplay').textContent = `$${state.cash.toFixed(2)}`;
+            const hv = getHoldingsValue();
+            document.getElementById('holdingsValue').textContent = `$${hv.toFixed(2)}`;
+            const nw = state.cash + hv;
+            document.getElementById('netWorth').textContent = `$${nw.toFixed(2)}`;
+            document.getElementById('openOrdersCount').textContent = state.openOrders.length;
+            document.getElementById('equityEndLabel').textContent = `Current: $${nw.toFixed(2)}`;
+        }
+
+        function renderHoldings() {
+            const tbody = document.getElementById('holdingsBody');
+            const entries = Object.entries(state.holdings);
+            if (entries.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="empty">No positions</td></tr>`; return; }
+            let html = '';
+            for (const [ticker, obj] of entries) {
+                const shares = obj.shares || 0;
+                const p = priceCache[ticker]?.price || 0;
+                const totalCost = state.costBasis[ticker] || 0;
+                const avgCost = shares > 0 ? totalCost / shares : 0;
+                const pl = (p * shares) - totalCost;
+                const plPct = totalCost > 0 ? (pl / totalCost * 100) : 0;
+                const plClass = pl >= 0 ? 'pl-positive' : 'pl-negative';
+                const plSign = pl >= 0 ? '+' : '';
+                const slStr = obj.sl ? `$${obj.sl.toFixed(2)}` : '—';
+                const tpStr = obj.tp ? `$${obj.tp.toFixed(2)}` : '—';
+                html += `<tr><td><strong>${ticker}</strong></td><td>${shares.toFixed(4)}</td><td>$${avgCost.toFixed(2)}</td>
+                    <td>${p ? '$' + p.toFixed(2) : '—'}</td>
+                    <td class="${plClass}">${p ? plSign + '$' + pl.toFixed(2) + ' (' + plSign + plPct.toFixed(1) + '%)' : '—'}</td>
+                    <td style="font-size:11px;color:#8e9aaf;">SL:${slStr} TP:${tpStr}</td></tr>`;
+            }
+            tbody.innerHTML = html;
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('historyList');
+            if (state.transactions.length === 0) { container.innerHTML = `<div class="empty">No trades</div>`; return; }
+            let html = '';
+            for (const t of [...state.transactions].reverse().slice(0, 12)) {
+                const cls = t.action.includes('BUY') ? 'buy' : 'sell';
+                html += `<div class="history-item"><span><span class="${cls}">${t.action}</span> ${t.shares.toFixed(2)} ${t.ticker} @ $${t.price.toFixed(2)}</span>
+                    <span>$${t.total.toFixed(2)} <span style="color:#5a6678;font-size:11px;">${t.time}</span></span></div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        function renderOrders() {
+            const container = document.getElementById('ordersList');
+            if (state.openOrders.length === 0) { container.innerHTML = `<div class="empty">No pending orders</div>`; return; }
+            let html = '';
+            for (const o of state.openOrders) {
+                const sideClass = o.side === 'BUY' ? 'buy' : 'sell';
+                html += `<div class="order-item"><span><span class="${sideClass}">${o.side}</span> ${o.quantity.toFixed(2)} ${o.ticker} @ $${o.limitPrice.toFixed(2)}</span>
+                    <span><span style="color:#fcd535;font-size:11px;">⏳ pending</span>
+                    <button class="btn-sm" style="margin-left:6px;" onclick="cancelOrder(${o.id})"><i class="fas fa-times"></i></button></span></div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        function updateStats() {
+            const s = calculateStats();
+            document.getElementById('statTotalTrades').textContent = s.totalTrades;
+            document.getElementById('statWins').textContent = s.wins;
+            document.getElementById('statLosses').textContent = s.losses;
+            document.getElementById('statWinRate').textContent = s.winRate.toFixed(1) + '%';
+            const plEl = document.getElementById('statTotalPL');
+            plEl.textContent = (s.totalPL >= 0 ? '+' : '') + '$' + s.totalPL.toFixed(2);
+            plEl.className = 'stat-value ' + (s.totalPL >= 0 ? 'green' : 'red');
+            document.getElementById('statAvgWin').textContent = '$' + s.avgWin.toFixed(2);
+            document.getElementById('statAvgLoss').textContent = '$' + s.avgLoss.toFixed(2);
+            document.getElementById('winRateDisplay').textContent = s.winRate.toFixed(1) + '%';
+            const plDash = document.getElementById('realizedPL');
+            plDash.textContent = (s.totalPL >= 0 ? '+' : '') + '$' + s.totalPL.toFixed(2);
+            plDash.className = 'value ' + (s.totalPL >= 0 ? 'green' : 'red');
+        }
+
+        function updatePriceDisplay(price, change) {
+            document.getElementById('priceNumber').textContent = price ? `$${price.toFixed(2)}` : '—';
+            const el = document.getElementById('priceChange');
+            if (change !== undefined && change !== null) {
+                const sign = change >= 0 ? '+' : '';
+                el.textContent = `${sign}${change.toFixed(2)}%`;
+                el.className = `change ${change >= 0 ? 'pos' : 'neg'}`;
+            } else el.textContent = '';
+        }
+
+        function showMsg(text, type) {
+            const el = document.getElementById('message');
+            el.textContent = text;
+            el.className = `msg ${type}`;
+            setTimeout(() => { el.className = 'msg'; }, 5000);
+        }
+
+        // ================================================================
+        //  CHARTS
+        // ================================================================
+        async function updateChart(ticker) {
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            document.getElementById('chartTickerLabel').textContent = ticker;
+            document.getElementById('newsTickerLabel').textContent = ticker;
+            const data = await fetchPriceWithChart(ticker);
+            if (!data || !data.chartData || data.chartData.length < 2) {
+                if (chartInstance) { chartInstance.destroy();
+                    chartInstance = null; }
+                return;
+            }
+            const labels = data.chartData.map(d => new Date(d.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+            const prices = data.chartData.map(d => d.close);
+            if (chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Price',
+                        data: prices,
+                        borderColor: prices[0] <= prices[prices.length - 1] ? '#0ecb81' : '#f6465d',
+                        backgroundColor: prices[0] <= prices[prices.length - 1] ? '#0ecb8122' : '#f6465d22',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 0,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: '#1e2630' }, ticks: { color: '#5a6678', maxTicksLimit: 8 } },
+                        y: { grid: { color: '#1e2630' }, ticks: { color: '#5a6678' } }
+                    }
+                }
+            });
+            if (data.price) {
+                priceCache[ticker] = { price: data.price, change: data.change };
+                updatePriceDisplay(data.price, data.change);
+                renderAll();
+            }
+            // News
+            try {
+                const res = await fetch(
+                    `https://query1.finance.yahoo.com/v1/finance/search?q=${ticker}&newsCount=5`);
+                const json = await res.json();
+                const news = json.news || [];
+                const list = document.getElementById('newsList');
+                if (!news || news.length === 0) { list.innerHTML = '<div class="empty">No news found</div>'; return; }
+                let html = '';
+                for (const n of news.slice(0, 5)) {
+                    html +=
+                        `<div class="news-item"><a href="${n.link}" target="_blank">${n.title}</a><span class="source">${n.publisher || 'Yahoo'}</span></div>`;
+                }
+                list.innerHTML = html;
+            } catch (e) { document.getElementById('newsList').innerHTML = '<div class="empty">News unavailable</div>'; }
+        }
+
+        function renderEquityChart() {
+            const ctx = document.getElementById('equityChart').getContext('2d');
+            if (equityChartInstance) { equityChartInstance.destroy();
+                equityChartInstance = null; }
+            const history = state.equityHistory;
+            if (history.length < 2) {
+                equityChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: { labels: ['Start'], datasets: [{ label: 'Net Worth', data: [100000],
+                            borderColor: '#fcd535', pointRadius: 4 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+                        scales: { x: { grid: { color: '#1e2630' }, ticks: { color: '#5a6678' } }, y: { grid: { color: '#1e2630' },
+                                ticks: { color: '#5a6678' } } } }
+                });
+                return;
+            }
+            const labels = history.map(h => new Date(h.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+            const data = history.map(h => h.netWorth);
+            const color = data[data.length - 1] >= data[0] ? '#0ecb81' : '#f6465d';
+            equityChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{ label: 'Net Worth', data, borderColor: color, backgroundColor: color + '22',
+                            borderWidth: 2, fill: true, tension: 0.2, pointRadius: 1 }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: '#1e2630' }, ticks: { color: '#5a6678', maxTicksLimit: 10 } },
+                        y: { grid: { color: '#1e2630' }, ticks: { color: '#5a6678' } }
+                    }
+                }
+            });
+        }
+
+        // ================================================================
+        //  WATCHLIST RENDER
+        // ================================================================
+        async function refreshWatchlist() {
+            const grid = document.getElementById('watchGrid');
+            if (watchlist.length === 0) {
+                grid.innerHTML =
+                    `<div class="watch-item" style="cursor:default;border-color:#3a434e;">Add stocks above</div>`;
+                return;
+            }
+            let html = '';
+            const results = await Promise.all(watchlist.map(async (ticker) => {
+                const data = await fetchPriceWithChart(ticker);
+                return { ticker, data };
+            }));
+            for (const { ticker, data } of results) {
+                let priceStr = '—',
+                    changeStr = '',
+                    changeClass = '';
+                if (data) {
+                    priceStr = `$${data.price.toFixed(2)}`;
+                    const sign = data.change >= 0 ? '+' : '';
+                    changeStr = `${sign}${data.change.toFixed(2)}%`;
+                    changeClass = data.change >= 0 ? 'pos' : 'neg';
+                    priceCache[ticker] = { price: data.price, change: data.change };
+                }
+                html += `<div class="watch-item" onclick="loadTicker('${ticker}')">
+                    <span class="ticker">${ticker}</span>
+                    <span class="price">${priceStr}</span>
+                    <span class="change ${changeClass}">${changeStr}</span>
+                    <button class="remove-btn" onclick="event.stopPropagation(); removeFromWatchlist('${ticker}')"><i class="fas fa-times"></i></button>
+                </div>`;
+            }
+            grid.innerHTML = html;
+            renderAll();
+        }
+
+        window.loadTicker = function(ticker) {
+            document.getElementById('tickerInput').value = ticker;
+            updateChart(ticker);
+            document.querySelector('.grid-main').scrollIntoView({ behavior: 'smooth' });
+        };
+        window.cancelOrder = cancelOrder;
+        window.removeFromWatchlist = removeFromWatchlist;
+
+        // ================================================================
+        //  HIGHLIGHT UI (for glossary interaction)
+        // ================================================================
+        function highlightUI(elementId) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.classList.add('highlight');
+            setTimeout(() => el.classList.remove('highlight'), 1500);
+            // Also scroll to dashboard
+            document.querySelector('.dashboard').scrollIntoView({ behavior: 'smooth' });
+        }
+        window.highlightUI = highlightUI;
+
+        // ================================================================
+        //  LEARN MODAL CONTROLS
+        // ================================================================
+        document.getElementById('learnBtn').addEventListener('click', () => {
+            document.getElementById('learnModal').classList.add('active');
+        });
+        document.getElementById('learnClose').addEventListener('click', () => {
+            document.getElementById('learnModal').classList.remove('active');
+        });
+        document.getElementById('learnModal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) document.getElementById('learnModal').classList.remove('active');
+        });
+
+        // Learn tabs
+        document.querySelectorAll('.learn-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.learn-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.learn-panel').forEach(p => p.classList.remove('active'));
+                document.getElementById('learn' + this.dataset.learn.charAt(0).toUpperCase() + this.dataset.learn
+                    .slice(1)).classList.add('active');
+            });
+        });
+
+        // ================================================================
+        //  INIT
+        // ================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Tabs
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    document.getElementById(this.dataset.tab).classList.add('active');
+                });
+            });
+
+            // Limit toggle
+            document.getElementById('limitOrderToggle').addEventListener('change', function() {
+                document.getElementById('limitPriceInput').style.display = this.checked ? 'block' : 'none';
+            });
+
+            // Mode toggle
+            document.getElementById('orderModeSelect').addEventListener('change', function() {
+                document.getElementById('quantityLabel').textContent = this.value === 'dollar' ? 'Amount ($)' :
+                    'Quantity (Shares)';
+                document.getElementById('sharesInput').step = this.value === 'dollar' ? '0.01' : '1';
+                document.getElementById('sharesInput').value = this.value === 'dollar' ? '100' : '1';
+            });
+
+            // Buttons
+            document.getElementById('buyBtn').addEventListener('click', () => placeOrder('BUY'));
+            document.getElementById('sellBtn').addEventListener('click', () => placeOrder('SELL'));
+            document.getElementById('setSLTPBtn').addEventListener('click', setSLTPOnHolding);
+
+            document.getElementById('resetBtn').addEventListener('click', () => {
+                if (confirm('Reset everything?')) {
+                    state = defaultState();
+                    saveState();
+                    renderAll();
+                    document.getElementById('priceNumber').textContent = '—';
+                    document.getElementById('priceChange').textContent = '';
+                    showMsg('Portfolio reset.', 'success');
+                    const t = document.getElementById('tickerInput').value.toUpperCase().trim();
+                    if (t) updateChart(t);
+                    refreshWatchlist();
+                    renderEquityChart();
+                    updateStats();
+                }
+            });
+
+            // Watchlist
+            document.getElementById('watchlistAddBtn').addEventListener('click', addToWatchlist);
+            document.getElementById('watchlistAddInput').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') addToWatchlist();
+            });
+
+            // Ticker input
+            let debounceTimer;
+            document.getElementById('tickerInput').addEventListener('input', () => {
+                clearTimeout(debounceTimer);
+                const t = document.getElementById('tickerInput').value.toUpperCase().trim();
+                if (!t) return;
+                debounceTimer = setTimeout(() => updateChart(t), 300);
+            });
+
+            // Initial load
+            renderAll();
+            const initialTicker = document.getElementById('tickerInput').value.toUpperCase().trim();
+            updateChart(initialTicker);
+            refreshWatchlist();
+            if (state.equityHistory.length === 0) { recordEquity();
+                renderAll(); }
+            updateStats();
+
+            // Background checks
+            setInterval(async () => {
+                await checkLimitOrders();
+                await checkSLTP();
+                const t = document.getElementById('tickerInput').value.toUpperCase().trim();
+                if (t) updateChart(t);
+                refreshWatchlist();
+                recordEquity();
+                renderAll();
+                updateStats();
+            }, 5000);
+        });
+    </script>
+</body>
+</html>
